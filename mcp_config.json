@@ -1,0 +1,56 @@
+{
+  "mcpServers": {
+    "adk-docs-mcp": {
+      "args": [
+        "--from",
+        "mcpdoc",
+        "mcpdoc",
+        "--urls",
+        "AgentDevelopmentKit:https://adk.dev/llms.txt",
+        "--transport",
+        "stdio"
+      ],
+      "command": "uvx",
+      "disabled": true
+    },
+    "chrome-devtools": {
+      "args": [
+        "-y",
+        "chrome-devtools-mcp@latest"
+      ],
+      "command": "npx"
+    },
+    "cloudrun": {
+      "args": [
+        "-y",
+        "@google-cloud/cloud-run-mcp"
+      ],
+      "command": "/Users/jggomez/.nvm/versions/node/v23.8.0/bin/npx",
+      "disabled": false,
+      "env": {
+        "PATH": "/Users/jggomez/Documents/gcloud/google-cloud-sdk/bin:/Users/jggomez/.nvm/versions/node/v23.8.0/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
+      }
+    },
+    "firebase-mcp-server": {
+      "args": [
+        "-y",
+        "firebase-tools@latest",
+        "mcp"
+      ],
+      "command": "/Users/jggomez/.nvm/versions/node/v23.8.0/bin/npx",
+      "disabled": false,
+      "disabledTools": [
+        "dataconnect_build",
+        "dataconnect_list_services",
+        "dataconnect_execute",
+        "auth_get_users",
+        "messaging_send_message",
+        "functions_get_logs",
+        "functions_list_functions"
+      ],
+      "env": {
+        "PATH": "/Users/jggomez/.nvm/versions/node/v23.8.0/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
+      }
+    }
+  }
+}

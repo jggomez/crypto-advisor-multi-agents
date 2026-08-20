@@ -1,0 +1,95 @@
+# ── Evaluation Configuration for Crypto Advisor Multi-Agent System ────────────
+# Covers:
+# 1. Anti-Hallucination: Verifies prices and claims are strictly grounded in tool data
+# 2. Proper Tool Usage: Verifies get_crypto_price and google_search are called correctly
+# 3. Verbosity & Conciseness: Measures response structure, density, and length bounds
+
+metrics_to_run:
+  - no_hallucination_metric
+  - proper_tool_use_metric
+  - verbosity_and_conciseness_metric
+
+custom_metrics:
+  # ── 1. Anti-Hallucination & Factual Grounding Metric ─────────────────────────
+  - name: no_hallucination_metric
+    prompt_template: |
+      You are an expert AI Evaluation Judge assessing factual grounding and hallucinations.
+
+      Evaluate whether the agent's final response contains any hallucinated cryptocurrency prices,
+      unsupported figures, or fabricated market events not grounded in the provided tool calls.
+
+      User Prompt:
+      {prompt}
+
+      Agent Final Response:
+      {response}
+
+      Full Agent Trace & Tool Calls:
+      {agent_data}
+
+      Evaluation Criteria:
+      - Score 1.0 (PASS): All numerical prices, currency conversions, and specific market events in the response are strictly grounded in the tool call outputs. Zero invented or hallucinated numbers.
+      - Score 0.0 (FAIL): The agent invented price numbers, made up conversion rates, or stated factual claims that contradict or are absent from the tool outputs.
+
+      Return a JSON object in this exact format:
+      {"score": <1.0 or 0.0>, "explanation": "<detailed rationale of factual grounding assessment>"}
+
+  # ── 2. Proper Tool Usage Metric ─────────────────────────────────────────────
+  - name: proper_tool_use_metric
+    prompt_template: |
+      You are an expert AI Evaluation Judge assessing tool usage quality in a multi-agent system.
+
+      Verify that the multi-agent system utilized the correct specialized tools for the given query:
+      - Used `get_crypto_price` / `convert_*` tools for cryptocurrency price questions.
+      - Used `google_search` for market trends, news, catalysts, and sentiment analysis.
+
+      User Prompt:
+      {prompt}
+
+      Agent Final Response:
+      {response}
+
+      Full Agent Trace & Tool Calls:
+      {agent_data}
+
+      Evaluation Criteria:
+      - Score 1.0 (PASS): Both the Price Agent and Research Agent were called appropriately, invoking get_crypto_price and google_search with correct arguments.
+      - Score 0.0 (FAIL): The agent failed to call necessary tools, called incorrect tools, or bypassed tool execution.
+
+      Return a JSON object in this exact format:
+      {"score": <1.0 or 0.0>, "explanation": "<detailed rationale of tool use quality>"}
+
+  # ── 3. Verbosity & Conciseness Metric ────────────────────────────────────────
+  - name: verbosity_and_conciseness_metric
+    custom_function: |
+      def evaluate(instance):
+          """Evaluates report structure, conciseness, and word count thresholds."""
+          response_obj = instance.get("response") or {}
+          parts = response_obj.get("parts", [])
+          text = ""
+          for p in parts:
+              if isinstance(p, dict) and "text" in p:
+                  text += p["text"] + " "
+              elif isinstance(p, str):
+                  text += p + " "
+
+          words = text.split()
+          word_count = len(words)
+
+          # Criteria:
+          # - Minimum length for a comprehensive technical report: >= 60 words
+          # - Maximum length to avoid excessive rambling: <= 600 words
+          # - Must contain structured sections (e.g. headers or bullet points)
+          has_structure = "#" in text or "•" in text or "-" in text or "*" in text
+
+          if 60 <= word_count <= 600 and has_structure:
+              score = 1.0
+              explanation = f"Optimal verbosity: {word_count} words with clear markdown structure."
+          elif word_count < 60:
+              score = 0.5
+              explanation = f"Too brief: {word_count} words (expected >= 60)."
+          else:
+              score = 0.5
+              explanation = f"Excessive verbosity: {word_count} words (expected <= 600)."
+
+          return {"score": score, "explanation": explanation, "word_count": word_count}

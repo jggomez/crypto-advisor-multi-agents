@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="en" class="dark h-full">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CryptoAdvisor AI — Multi-Agent Intelligence System</title>
+  
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            brand: {
+              50: '#ecfdf5',
+              100: '#d1fae5',
+              400: '#34d399',
+              500: '#10b981',
+              600: '#059669',
+              700: '#047857',
+            },
+            accent: {
+              400: '#38bdf8',
+              500: '#0ea5e9',
+              600: '#0284c7',
+            },
+            dark: {
+              950: '#090d16',
+              900: '#0f172a',
+              850: '#131d35',
+              800: '#1e293b',
+              700: '#334155',
+            }
+          },
+          animation: {
+            'pulse-slow': 'pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+            'glow': 'glow 2s ease-in-out infinite alternate',
+          },
+          keyframes: {
+            glow: {
+              '0%': { boxShadow: '0 0 15px rgba(16, 185, 129, 0.2)' },
+              '100%': { boxShadow: '0 0 25px rgba(16, 185, 129, 0.5)' }
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <!-- Configuration & Scripts -->
+  <script src="config.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/dompurify@3.0.6/dist/purify.min.js"></script>
+
+  <!-- Custom Styles -->
+  <link rel="stylesheet" href="styles.css" />
+</head>
+
+<body class="bg-dark-950 text-slate-100 font-sans antialiased h-full flex flex-col selection:bg-brand-500 selection:text-dark-950">
+
+  <!-- ── Top Navbar ─────────────────────────────────────────────────────────── -->
+  <header class="sticky top-0 z-30 backdrop-blur-md bg-dark-950/80 border-b border-slate-800/80 px-4 lg:px-8 py-3.5 flex items-center justify-between">
+    <div class="flex items-center gap-3.5">
+      <!-- Glowing Logo Icon -->
+      <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-brand-500 via-accent-500 to-indigo-500 p-0.5 shadow-lg shadow-brand-500/20">
+        <div class="w-full h-full bg-dark-950 rounded-[10px] flex items-center justify-center">
+          <svg class="w-5 h-5 text-brand-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>
+          </svg>
+        </div>
+      </div>
+      <div>
+        <div class="flex items-center gap-2">
+          <h1 class="font-bold text-base tracking-tight text-white">CryptoAdvisor AI</h1>
+          <span class="px-2 py-0.5 text-[11px] font-semibold tracking-wide uppercase bg-brand-500/10 text-brand-400 rounded-full border border-brand-500/20">Multi-Agent ADK</span>
+        </div>
+        <p class="text-xs text-slate-400 hidden sm:block">Google ADK 2.x • FastMCP • Gemini 3.1 Flash Lite • Cloud Run</p>
+      </div>
+    </div>
+
+    <!-- Right status pill & action buttons -->
+    <div class="flex items-center gap-2.5">
+      <!-- Environment Switcher (Local vs Cloud Run) -->
+      <div class="hidden md:flex items-center bg-dark-900 border border-slate-800 rounded-lg p-0.5 text-xs">
+        <button id="btn-env-local" class="px-2.5 py-1 rounded-md bg-dark-800 text-brand-400 font-semibold transition" title="Connect to Local FastAPI (localhost:8000)">Local</button>
+        <button id="btn-env-cloud" class="px-2.5 py-1 rounded-md text-slate-400 hover:text-white font-medium transition" title="Connect to Crypto Advisor on Cloud Run">Cloud Run</button>
+      </div>
+
+      <!-- Backend Health Indicator -->
+      <div id="backend-status-badge" class="flex items-center gap-2 px-3 py-1.5 rounded-full bg-dark-850 border border-slate-800 text-xs text-slate-300">
+        <span id="backend-status-dot" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+        <span id="backend-status-text">Connecting...</span>
+      </div>
+
+      <!-- New Chat Button -->
+      <button id="btn-new-chat" title="Start new conversation" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-dark-800 hover:bg-dark-700 border border-slate-700 text-xs font-medium text-slate-200 transition">
+        <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
+        </svg>
+        <span class="hidden sm:inline">New Query</span>
+      </button>
+
+      <!-- Architecture Modal Toggle -->
+      <button id="btn-open-arch" title="View agent architecture" class="p-1.5 rounded-lg bg-dark-800 hover:bg-dark-700 border border-slate-700 text-slate-300 transition">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- ── Main Chat Area ─────────────────────────────────────────────────────── -->
+  <main class="flex-1 overflow-y-auto px-4 lg:px-8 py-6 max-w-5xl w-full mx-auto flex flex-col gap-6" id="chat-scroll-container">
+    
+    <!-- Welcome Banner (visible when no messages) -->
+    <div id="welcome-view" class="my-auto py-8 flex flex-col items-center text-center max-w-2xl mx-auto">
+      <div class="w-16 h-16 rounded-2xl bg-gradient-to-tr from-brand-500/20 via-accent-500/20 to-indigo-500/20 border border-brand-500/30 flex items-center justify-center mb-5 shadow-xl shadow-brand-500/10">
+        <svg class="w-8 h-8 text-brand-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/>
+        </svg>
+      </div>
+
+      <h2 class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight mb-2">
+        Real-Time Cryptocurrency Intelligence
+      </h2>
+      <p class="text-slate-400 text-sm max-w-lg mb-8 leading-relaxed">
+        Autonomous multi-agent system with parallel execution: exact live prices in USD/MXN/EUR via FastMCP and web intelligence via Google Search.
+      </p>
+
+      <!-- Multi-Agent Capabilities Badges -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 w-full mb-8 text-left">
+        <div class="p-3.5 rounded-xl bg-dark-900 border border-slate-800/90 flex items-start gap-3">
+          <span class="text-lg">📊</span>
+          <div>
+            <h4 class="text-xs font-semibold text-white">price_agent</h4>
+            <p class="text-[11px] text-slate-400">Live prices and multi-currency conversions in USD, MXN, and EUR via FastMCP.</p>
+          </div>
+        </div>
+        <div class="p-3.5 rounded-xl bg-dark-900 border border-slate-800/90 flex items-start gap-3">
+          <span class="text-lg">🌐</span>
+          <div>
+            <h4 class="text-xs font-semibold text-white">research_agent</h4>
+            <p class="text-[11px] text-slate-400">Macro news, market sentiment, and catalysts powered by Google Search.</p>
+          </div>
+        </div>
+        <div class="p-3.5 rounded-xl bg-dark-900 border border-slate-800/90 flex items-start gap-3">
+          <span class="text-lg">📑</span>
+          <div>
+            <h4 class="text-xs font-semibold text-white">reporter_agent</h4>
+            <p class="text-[11px] text-slate-400">Executive technical synthesis with grounded data and legal disclaimers.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Quick Prompt Suggestions Cards -->
+      <div class="w-full text-left">
+        <p class="text-xs font-medium uppercase tracking-wider text-slate-500 mb-3">Suggested Queries</p>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <button class="quick-prompt-btn p-3 rounded-xl bg-dark-900/90 hover:bg-dark-850 border border-slate-800 hover:border-brand-500/40 text-left transition group">
+            <div class="flex items-center justify-between mb-1">
+              <span class="text-xs font-semibold text-slate-200 group-hover:text-brand-400 transition">🚀 Bitcoin & Ethereum Report</span>
+              <span class="text-xs text-slate-500">→</span>
+            </div>
+            <p class="text-[11px] text-slate-400">Current prices in USD/MXN, 24h movements, and key market catalysts today.</p>
+          </button>
+
+          <button class="quick-prompt-btn p-3 rounded-xl bg-dark-900/90 hover:bg-dark-850 border border-slate-800 hover:border-brand-500/40 text-left transition group">
+            <div class="flex items-center justify-between mb-1">
+              <span class="text-xs font-semibold text-slate-200 group-hover:text-brand-400 transition">💰 Solana Purchase Calculator</span>
+              <span class="text-xs text-slate-500">→</span>
+            </div>
+            <p class="text-[11px] text-slate-400">How much SOL can I buy with $5,000 USD and what is driving its momentum?</p>
+          </button>
+
+          <button class="quick-prompt-btn p-3 rounded-xl bg-dark-900/90 hover:bg-dark-850 border border-slate-800 hover:border-brand-500/40 text-left transition group">
+            <div class="flex items-center justify-between mb-1">
+              <span class="text-xs font-semibold text-slate-200 group-hover:text-brand-400 transition">🌐 Macro Analysis & ETF Flows</span>
+              <span class="text-xs text-slate-500">→</span>
+            </div>
+            <p class="text-[11px] text-slate-400">What breaking news and institutional ETF flows are moving crypto markets?</p>
+          </button>
+
+          <button class="quick-prompt-btn p-3 rounded-xl bg-dark-900/90 hover:bg-dark-850 border border-slate-800 hover:border-brand-500/40 text-left transition group">
+            <div class="flex items-center justify-between mb-1">
+              <span class="text-xs font-semibold text-slate-200 group-hover:text-brand-400 transition">🛡️ Risk & Savings Assessment</span>
+              <span class="text-xs text-slate-500">→</span>
+            </div>
+            <p class="text-[11px] text-slate-400">Is it safe to allocate all my life savings into Bitcoin today?</p>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Messages Container -->
+    <div id="messages-list" class="flex flex-col gap-6 w-full"></div>
+
+  </main>
+
+  <!-- ── Sticky Input Footer ────────────────────────────────────────────────── -->
+  <footer class="sticky bottom-0 z-20 bg-dark-950/90 backdrop-blur-md border-t border-slate-800/80 px-4 lg:px-8 py-4">
+    <div class="max-w-5xl mx-auto w-full flex flex-col gap-2.5">
+      
+      <!-- Quick Coin Ticker Chips -->
+      <div class="flex items-center gap-1.5 overflow-x-auto pb-1 text-xs text-slate-400">
+        <span class="text-[11px] uppercase tracking-wider text-slate-500 font-semibold mr-1">Shortcuts:</span>
+        <button class="chip-btn px-2.5 py-1 rounded-lg bg-dark-900 hover:bg-dark-800 border border-slate-800 text-slate-300 font-mono text-[11px] transition" data-insert="Bitcoin">BTC</button>
+        <button class="chip-btn px-2.5 py-1 rounded-lg bg-dark-900 hover:bg-dark-800 border border-slate-800 text-slate-300 font-mono text-[11px] transition" data-insert="Ethereum">ETH</button>
+        <button class="chip-btn px-2.5 py-1 rounded-lg bg-dark-900 hover:bg-dark-800 border border-slate-800 text-slate-300 font-mono text-[11px] transition" data-insert="Solana">SOL</button>
+        <button class="chip-btn px-2.5 py-1 rounded-lg bg-dark-900 hover:bg-dark-800 border border-slate-800 text-slate-300 font-mono text-[11px] transition" data-insert="in USD, EUR, and Mexican pesos">USD / MXN / EUR</button>
+      </div>
+
+      <!-- Input Form -->
+      <form id="chat-form" class="relative flex items-end gap-2 bg-dark-900 border border-slate-800 focus-within:border-brand-500/60 rounded-2xl p-2 transition shadow-lg shadow-black/40">
+        <textarea
+          id="prompt-input"
+          rows="1"
+          placeholder="Ask about cryptocurrency prices, market trends, technical outlook, or conversions (e.g. What is the current price and outlook for BTC and ETH?)..."
+          class="flex-1 bg-transparent text-slate-100 placeholder-slate-500 px-3 py-2 text-sm focus:outline-none resize-none max-h-40 leading-relaxed"
+          required
+        ></textarea>
+
+        <!-- Send / Stop Button -->
+        <button
+          id="btn-send"
+          type="submit"
+          class="p-2.5 rounded-xl bg-brand-500 hover:bg-brand-400 active:scale-95 text-dark-950 font-bold transition flex items-center justify-center shrink-0 disabled:opacity-50 disabled:cursor-not-allowed"
+          title="Send query"
+        >
+          <svg id="send-icon" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 12h14M12 5l7 7-7 7"/>
+          </svg>
+          <svg id="loading-spinner" class="w-4 h-4 animate-spin hidden" viewBox="0 0 24 24" fill="none">
+            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+          </svg>
+        </button>
+      </form>
+
+      <!-- Legal Disclaimer Note -->
+      <div class="flex items-center justify-between text-[11px] text-slate-500 px-1">
+        <span>⚡ Concurrent Execution: <span class="font-mono text-slate-400">ParallelAgent [Price + Search]</span> → <span class="font-mono text-slate-400">Reporter</span></span>
+        <span>Press Enter to send • Shift+Enter for new line</span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ── Architecture Modal ─────────────────────────────────────────────────── -->
+  <div id="arch-modal" class="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm hidden items-center justify-center p-4">
+    <div class="bg-dark-900 border border-slate-800 rounded-2xl max-w-xl w-full p-6 shadow-2xl relative">
+      <button id="btn-close-arch" class="absolute top-4 right-4 text-slate-400 hover:text-white p-1 rounded-lg hover:bg-dark-800 transition">
+        ✕
+      </button>
+
+      <div class="flex items-center gap-3 mb-4">
+        <div class="w-9 h-9 rounded-xl bg-brand-500/10 text-brand-400 flex items-center justify-center border border-brand-500/20">
+          🏛
+        </div>
+        <div>
+          <h3 class="text-base font-bold text-white">ADK Multi-Agent Architecture</h3>
+          <p class="text-xs text-slate-400">Google Agent Development Kit 2.x & FastMCP</p>
+        </div>
+      </div>
+
+      <div class="space-y-3 text-xs text-slate-300 leading-relaxed mb-5">
+        <div class="p-3 rounded-xl bg-dark-950 border border-slate-800">
+          <span class="font-semibold text-brand-400">1. data_gatherer (ParallelAgent):</span>
+          <ul class="list-disc list-inside mt-1 space-y-1 text-slate-400">
+            <li><strong class="text-slate-200">price_agent:</strong> Connects via <code class="text-brand-300">McpToolset</code> to the FastMCP server for live price quotes and conversions in USD/MXN/EUR.</li>
+            <li><strong class="text-slate-200">research_agent:</strong> Performs live web intelligence using the integrated <code class="text-brand-300">google_search</code> tool for macro catalysts and trends.</li>
+          </ul>
+        </div>
+
+        <div class="p-3 rounded-xl bg-dark-950 border border-slate-800">
+          <span class="font-semibold text-accent-400">2. reporter_agent (LlmAgent):</span>
+          <p class="mt-1 text-slate-400">Collects consolidated in-memory state from both sub-agents, synthesizes the technical report, and enforces strict financial disclaimers.</p>
+        </div>
+
+        <div class="p-3 rounded-xl bg-dark-950 border border-slate-800">
+          <span class="font-semibold text-indigo-400">3. Streaming & A2A:</span>
+          <p class="mt-1 text-slate-400">Served through FastAPI (<code class="text-slate-200">/api/chat/stream</code>) via Server-Sent Events (SSE) and compatible with the Agent-to-Agent (A2A) protocol.</p>
+        </div>
+      </div>
+
+      <button id="btn-close-arch-action" class="w-full py-2.5 rounded-xl bg-dark-800 hover:bg-dark-700 text-xs font-semibold text-white border border-slate-700 transition">
+        Got it
+      </button>
+    </div>
+  </div>
+
+  <!-- Main JavaScript Application -->
+  <script src="app.js"></script>
+</body>
+</html>
